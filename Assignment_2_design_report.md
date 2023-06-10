@@ -81,13 +81,13 @@ Assignment 2, Re-design of assignment1 with REST API and More
 
 **1**、admin
 
-| **序号** | **列名**  | **数据类型** | **长度** | **小数位** | **主键** | **自增** | **允许空** | **默认值** | **列说明** |
-| -------- | --------- | ------------ | -------- | ---------- | -------- | -------- | ---------- | ---------- | ---------- |
-| 1        | id        | varchar      | 255      |            | √        |          |            |            |            |
-| 2        | create_at | varchar      | 255      |            |          |          | √          |            |            |
-| 3        | email     | varchar      | 255      |            |          |          | √          |            |            |
-| 4        | password  | varchar      | 255      |            |          |          | √          |            |            |
-| 5        | roles     | varchar      | 255      |            |          |          | √          |            |            |
+| **序号** | **列名**                                                     | **数据类型** | **长度** | **小数位** | **主键** | **自增** | **允许空** | **默认值** | **列说明** |
+| -------- | ------------------------------------------------------------ | ------------ | -------- | ---------- | -------- | -------- | ---------- | ---------- | ---------- |
+| 1        | id                                                           | varchar      | 255      |            | √        |          |            |            |            |
+| 2        | private static final String ADMIN_SERVICE = "adminService";​    @CircuitBreaker(name = ADMIN_SERVICE, fallbackMethod = "sendEmailFallback")    @Override    public Admin save(Admin admin) throws Exception {        if (admin.getEmail().length() < 8 \|\| admin.getPassword().length() < 5) {            throw new Exception("请求参数异常");        }        admin.setCreateAt(DataTimeUtil.getNowTimeString());        return adminRepository.save(admin);    }​    public void sendEmailFallback(String email, Exception e) {        // handle fallback behavior, for example:        System.out.println("Fallback for sendEmail() method: " + e.getMessage());    }java | varchar      | 255      |            |          |          | √          |            |            |
+| 3        | email                                                        | varchar      | 255      |            |          |          | √          |            |            |
+| 4        | password                                                     | varchar      | 255      |            |          |          | √          |            |            |
+| 5        | roles                                                        | varchar      | 255      |            |          |          | √          |            |            |
 
 **2**、code
 
@@ -431,6 +431,8 @@ Assignment 2, Re-design of assignment1 with REST API and More
 
 （1） Vue2
 
+![image-20230610141911766](Assignment_2_design_report.assets/image-20230610141911766.png)
+
 Vue2是一个流行的前端JavaScript框架，它采用了MVVM模式，是由Evan You于2014年在GitHub上创建的开源项目。Vue2具有以下特点：
 
 数据驱动视图：Vue2通过使用响应式的数据绑定机制，将模型层的数据与视图层的HTML模板进行绑定，从而使得当数据发生变化时，对应的视图也会自动更新。
@@ -493,6 +495,84 @@ axios 是一个基于 Promise 的 HTTP 客户端，可以在浏览器和 Node.js
 
 （1） Spring Security
 
+```xml
+    <!--SpringSecurity依赖-->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+```
+
+```java
+package com.example.api.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+@Configuration
+@EnableGlobalMethodSecurity(prePostEnabled = true)
+public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
+
+    @Bean
+    public BCryptPasswordEncoder bCryptPasswordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * HTTP验证规则
+     *
+     * @param http h
+     * @throws Exception e
+     */
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+
+        //开启跨域
+        http.csrf().disable().cors();
+
+        //禁用session
+        http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+//        http.authorizeRequests()
+//                .antMatchers("/login").permitAll()
+//                .anyRequest().authenticated()
+//                .and()
+//                .addFilter(new JwtAuthorizationFilter(authenticationManagerBean()))
+//                .csrf().disable();
+        //添加自定义的jwt过滤器
+        http.addFilter(new JwtAuthorizationFilter(authenticationManagerBean()));
+
+    }
+
+    /**
+     * SpringSecurity有默认的跨域配置 会无法放行RequestHeader带有"Authorization"请求
+     * 防止前端请求api报出cors error
+     *
+     * @return *
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        final CorsConfiguration corsConfiguration = new CorsConfiguration();
+        corsConfiguration.addAllowedHeader("*");
+        corsConfiguration.addAllowedHeader("DELETE");
+        corsConfiguration.addAllowedMethod("*");
+        corsConfiguration.addAllowedOrigin("*");
+        source.registerCorsConfiguration("/**", corsConfiguration);
+        return source;
+    }
+
+}
+
+```
+
 Spring Security是一个强大且可高度定制的身份验证和授权框架，它为基于Java的企业应用程序提供了身份验证和授权的支持。Spring Security的主要目的是保护应用程序不受攻击，通过认证和授权来控制访问。
 
 Spring Security提供了一些重要的安全功能，如：
@@ -512,6 +592,83 @@ Spring Security可以与Spring框架集成，并与Spring Boot轻松集成，使
 
 
 （2）JWT
+
+```xml
+    <!--jwt依赖-->
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt</artifactId>
+      <version>${jwt.version}</version>
+    </dependency>
+```
+
+```java
+package com.example.api.security;
+
+import com.example.api.model.support.ResponseResult;
+import com.example.api.utils.JwtTokenUtil;
+import com.example.api.utils.ResponseUtil;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+
+import javax.servlet.FilterChain;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 从Request的Authorization Header 获取Jwt
+ * 解析Jwt授权发放token
+ */
+public class JwtAuthorizationFilter extends BasicAuthenticationFilter {
+
+    public JwtAuthorizationFilter(AuthenticationManager authenticationManager) {
+        super(authenticationManager);
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+
+        //从Request Header 取出Token
+        String token = request.getHeader(JwtTokenUtil.TOKEN_HEADER);
+
+        //Token为空放行
+        //如果接下来进入的URL不是公共的地址SpringSecurity会返回403的错误
+        if (!JwtTokenUtil.checkToken(token)){
+            chain.doFilter(request, response);
+            return;
+        }
+
+        //判断JWT Token是否过期
+        if (JwtTokenUtil.isExpiration(token)) {
+            ResponseUtil.writeJson(response, new ResponseResult<>(403, "令牌已过期, 请重新登录"));
+            return;
+        }
+
+        //解析token
+        String username = JwtTokenUtil.getUsername(token);
+        List<String> tokenRoles = JwtTokenUtil.getTokenRoles(token);
+        ArrayList<SimpleGrantedAuthority> roles = new ArrayList<>();
+        for (String role : tokenRoles) {
+            roles.add(new SimpleGrantedAuthority(role));
+        }
+        //向SpringSecurity的Context中加入认证信息
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username,null, roles));
+        System.out.println("doFilterInternal: "+roles.toString());
+        super.doFilterInternal(request, response, chain);
+    }
+
+}
+
+```
 
 JWT（JSON Web Token）是一种用于在网络上安全传输信息的开放标准（RFC 7519），它采用JSON格式对数据进行加密和签名，以实现信息在网络上的安全传输。JWT通常用于身份认证和授权管理场景中，它可以帮助应用程序在不同的系统之间共享用户身份信息，并且可以防止中间人攻击和数据篡改等问题。
 
@@ -536,7 +693,7 @@ JWT的工作流程如下：
 3. 安全性高：JWT使用数字签名进行验证，可以防止中间人攻击和数据篡改等问题。
 4. 跨平台：JWT采用JSON格式进行编码和解码，因此可以跨平台使用，适用于不同的编程语言和系统。
 
-# RestAPI设计文档：
+# RestAPI设计文档
 
 ```json
 {
@@ -2653,6 +2810,7 @@ JWT的工作流程如下：
                     "type": "string"
                 },
                 "driving": {
+                            
                     "type": "boolean"
                 },
                 "id": {
@@ -2688,4 +2846,10 @@ JWT的工作流程如下：
     }
 }
 ```
+
+# 其余内容与第一次报告相同
+
+# 运行截图
+
+见以上。
 
