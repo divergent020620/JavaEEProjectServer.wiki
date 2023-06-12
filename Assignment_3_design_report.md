@@ -586,11 +586,11 @@ spring:
 
 调整项目结构：
 
-![image-20230611175949559](C:/Users/my/Desktop/JavaEE/document/JavaEEProjectServer.wiki/Assignment_3_design_report.assets/image-20230611175949559.png)
+![image-20230611175949559](Assignment_3_design_report.assets/image-20230611175949559.png)
 
 # 运行截图
 
-![image-20230610234727676](C:/Users/my/Desktop/JavaEE/document/JavaEEProjectServer.wiki/Assignment_3_design_report.assets/image-20230610234727676.png)
+![image-20230610234727676](Assignment_3_design_report.assets/image-20230610234727676.png)
 
 # 其他内容
 
